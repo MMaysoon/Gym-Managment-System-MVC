@@ -1,3 +1,8 @@
+using GymManagementSystem.DAL.Repositories.IRepo;
+using GymManagementSystem.DAL.Repositories.Repo;
+using GymManagmentSystem.DAL.DBContext;
+using Microsoft.EntityFrameworkCore;
+
 namespace GymManagmentSystem.PL
 {
     public class Program
@@ -8,6 +13,16 @@ namespace GymManagmentSystem.PL
 
             // Add services to the container.
             builder.Services.AddControllersWithViews();
+
+            #region DBContext
+            builder.Services.AddDbContext<GymDBContext>(options =>
+                options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+            #endregion
+
+
+            #region Services Injection
+            builder.Services.AddScoped<IPlanRepo,PlanRepo>();
+            #endregion
 
             var app = builder.Build();
 
