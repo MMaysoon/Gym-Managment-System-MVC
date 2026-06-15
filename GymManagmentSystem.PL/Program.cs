@@ -1,3 +1,5 @@
+using GymManagementSystem.BLL.IServices;
+using GymManagementSystem.BLL.Services;
 using GymManagementSystem.DAL.Repositories.IRepo;
 using GymManagementSystem.DAL.Repositories.Repo;
 using GymManagmentSystem.DAL.DBContext;
@@ -22,6 +24,8 @@ namespace GymManagmentSystem.PL
 
             #region Services Injection
             builder.Services.AddScoped<IPlanRepo,PlanRepo>();
+            builder.Services.AddScoped(typeof(IGenericRepo<>), typeof(GenericRepo<>));
+            builder.Services.AddScoped<IMemberService, MemberService>();
             #endregion
 
             var app = builder.Build();
