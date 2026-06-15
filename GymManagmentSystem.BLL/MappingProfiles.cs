@@ -1,0 +1,33 @@
+﻿using AutoMapper;
+using GymManagementSystem.BLL.ViewModels.SessionViewModels;
+using GymManagmentSystem.DAL.Models;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace GymManagementSystem.BLL
+{
+    public class MappingProfiles : Profile
+    {
+        public MappingProfiles()
+        {
+            CreateMap<Session, SessionViewModel>()
+                .ForMember(d => d.CategoryName,
+                    o => o.MapFrom(s => s.Category != null ? s.Category.CategoryName : ""))
+
+                .ForMember(d => d.TrainerName,
+                    o => o.MapFrom(s => s.Trainer != null ? s.Trainer.Name : ""))
+
+                .ForMember(d => d.AvailableSlots, o => o.Ignore());
+
+            CreateMap<CreateSessionViewModel, Session>();
+            CreateMap<UpdateSessionViewModel, Session>().ReverseMap();
+
+            // Dropdowns
+            CreateMap<Trainer, TrainerSelectViewModel>();
+            CreateMap<Category, CategorySelectViewModel>();
+        }
+    }
+}

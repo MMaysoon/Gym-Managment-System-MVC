@@ -10,6 +10,8 @@ namespace GymManagmentSystem.DAL.Models
     {
         public string? Photo { get; set; } = null!;
 
+        public bool IsActive { get; set; } = false;
+
         public HealthRecord HealthRecord { get; set; } = null!;
 
         public ICollection<Booking> MemberSessions { get; set; } = null!;
