@@ -1,10 +1,12 @@
 ﻿using GymManagementSystem.BLL.IServices;
 using GymManagementSystem.BLL.ViewModels.SessionViewModels;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace GymManagementSystem.PL.Controllers
 {
+    [Authorize]
     public class SessionController : Controller
     {
         private readonly ISessionService _sessionService;
@@ -14,118 +16,106 @@ namespace GymManagementSystem.PL.Controllers
             _sessionService = sessionService;
         }
 
-        #region Index
         public async Task<IActionResult> Index()
             => View(await _sessionService.GetAllSessionsAsync());
-        #endregion
 
-        #region Details
-        public async Task<IActionResult> Details(int id)
-        {
-            var session = await _sessionService.GetSessionByIdAsync(id);
-            if (session == null) return NotFound();
-            return View(session);
-        }
-        #endregion
-
-        #region Create
         [HttpGet]
-        public async Task<IActionResult> Create()
+        public async Task<IActionResult> Create(CancellationToken ct)
         {
-            await PopulateDropdownAsync();
+            await PopulateDropdownsAsync(ct);
             return View();
         }
 
         [HttpPost]
-        public async Task<IActionResult> Create(CreateSessionViewModel model)
+        public async Task<IActionResult> Create(CreateSessionViewModel model, CancellationToken ct)
         {
             if (!ModelState.IsValid)
             {
-                await PopulateDropdownAsync();
+                await PopulateDropdownsAsync(ct);
                 return View(model);
             }
 
             var result = await _sessionService.CreateSessionAsync(model);
-
             if (result.Success)
             {
-                TempData["SuccessMessage"] = "Session Created Successfully";
+                TempData["SuccessMessage"] = "Session created successfully.";
                 return RedirectToAction(nameof(Index));
             }
-
             TempData["ErrorMessage"] = result.Error;
-            await PopulateDropdownAsync();
+            await PopulateDropdownsAsync(ct);
             return View(model);
         }
-        #endregion
 
-        #region Edit
         [HttpGet]
-        public async Task<IActionResult> Edit(int id)
-        {
-            var model = await _sessionService.GetSessionToUpdateAsync(id);
-            if (model == null) return NotFound();
-
-            await PopulateDropdownAsync();
-            return View(model);
-        }
-
-        [HttpPost]
-        public async Task<IActionResult> Edit(int id, UpdateSessionViewModel model)
-        {
-            if (!ModelState.IsValid)
-            {
-                await PopulateDropdownAsync();
-                return View(model);
-            }
-
-            var result = await _sessionService.UpdateSessionAsync(id, model);
-
-            if (result.Success)
-            {
-                TempData["SuccessMessage"] = "Session Updated Successfully";
-                return RedirectToAction(nameof(Index));
-            }
-
-            TempData["ErrorMessage"] = result.Error;
-            await PopulateDropdownAsync();
-            return View(model);
-        }
-        #endregion
-
-        #region Delete
-        [HttpGet]
-        public async Task<IActionResult> Delete(int id)
+        public async Task<IActionResult> Details(int id, CancellationToken ct)
         {
             var session = await _sessionService.GetSessionByIdAsync(id);
-            if (session == null) return NotFound();
+            if (session is null)
+            {
+                TempData["ErrorMessage"] = "Session not found.";
+                return RedirectToAction(nameof(Index));
+            }
+            return View(session);
+        }
 
+        [HttpGet]
+        public async Task<IActionResult> Edit(int id, CancellationToken ct)
+        {
+            var session = await _sessionService.GetSessionToUpdateAsync(id);
+            if (session is null)
+            {
+                TempData["ErrorMessage"] = "Session cannot be edited (not found, already started, or has bookings).";
+                return RedirectToAction(nameof(Index));
+            }
+            await PopulateDropdownsAsync(ct);
             return View(session);
         }
 
         [HttpPost]
-        public async Task<IActionResult> DeleteConfirmed(int id)
+        public async Task<IActionResult> Edit(int id, UpdateSessionViewModel model, CancellationToken ct)
         {
-            var result = await _sessionService.RemoveSessionAsync(id);
-
-            if (result.Success)
+            if (!ModelState.IsValid)
             {
-                TempData["SuccessMessage"] = "Session Deleted Successfully";
-                return RedirectToAction(nameof(Index));
+                await PopulateDropdownsAsync(ct);
+                return View(model);
             }
 
+            var result = await _sessionService.UpdateSessionAsync(id, model);
+            if (result.Success)
+            {
+                TempData["SuccessMessage"] = "Session updated successfully.";
+                return RedirectToAction(nameof(Index));
+            }
             TempData["ErrorMessage"] = result.Error;
+            await PopulateDropdownsAsync(ct);
+            return View(model);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> Delete(int id, CancellationToken ct)
+        {
+            var session = await _sessionService.GetSessionByIdAsync(id);
+            if (session is null)
+            {
+                TempData["ErrorMessage"] = "Session not found.";
+                return RedirectToAction(nameof(Index));
+            }
+            return View(session);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> DeleteConfirmed(int id, CancellationToken ct)
+        {
+            var result = await _sessionService.RemoveSessionAsync(id);
+            TempData[result.Success ? "SuccessMessage" : "ErrorMessage"] =
+                result.Success ? "Session deleted successfully." : result.Error;
             return RedirectToAction(nameof(Index));
         }
-        #endregion
 
-        private async Task PopulateDropdownAsync()
+        private async Task PopulateDropdownsAsync(CancellationToken ct)
         {
-            var trainers = await _sessionService.GetTrainersForDropDownAsync();
-            var categories = await _sessionService.GetCategoriesForDropDownAsync();
-
-            ViewBag.Trainers = new SelectList(trainers, "Id", "Name");
-            ViewBag.Categories = new SelectList(categories, "Id", "CategoryName");
+            ViewBag.Trainers = new SelectList(await _sessionService.GetTrainersForDropDownAsync(), "Id", "Name");
+            ViewBag.Categories = new SelectList(await _sessionService.GetCategoriesForDropDownAsync(), "Id", "CategoryName");
         }
     }
 }

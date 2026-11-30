@@ -1,126 +1,68 @@
-﻿using GymManagementSystem.BLL.ViewModels.PlanViewModels;
-using GymManagementSystem.DAL.Repositories.IRepo;
+﻿using GymManagementSystem.BLL.IServices;
+using GymManagementSystem.BLL.ViewModels.PlanViewModels;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace GymManagementSystem.PL.Controllers
 {
+    [Authorize]
     public class PlanController : Controller
     {
-        private readonly IPlanRepo _repo;
+        private readonly IPlanService _planService;
 
-        public PlanController(IPlanRepo repo)
+        public PlanController(IPlanService planService)
         {
-            _repo = repo;
+            _planService = planService;
         }
 
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(CancellationToken ct)
+            => View(await _planService.GetAllPlansAsync(ct));
+
+        [HttpGet]
+        public async Task<IActionResult> Details(int id, CancellationToken ct)
         {
-            var plans = await _repo.GetAllPlansAsync();
-
-            var result = plans.Select(plan => new PlanViewModel
-            {
-                Id = plan.Id,
-                PlanName = plan.Name,
-                Price = plan.Price,
-                DurationDays = plan.DurationInDays,
-                Description = plan.Description,
-                IsActive = plan.IsActive
-            });
-
-            return View(result);
-        }
-
-        public async Task<IActionResult> Details(int id)
-        {
-            var plan = await _repo.GetPlanByIdAsync(id);
-
+            var plan = await _planService.GetPlanByIdAsync(id, ct);
             if (plan is null)
             {
-                TempData["ErrorMessage"] = "Plan not found";
+                TempData["ErrorMessage"] = "Plan not found.";
                 return RedirectToAction(nameof(Index));
             }
-
-            var result = new PlanDetailsViewModel
-            {
-                Id = plan.Id,
-                PlanName = plan.Name,
-                Price = plan.Price,
-                DurationDays = plan.DurationInDays,
-                Description = plan.Description,
-                IsActive = plan.IsActive
-            };
-
-            return View(result);
+            return View(plan);
         }
 
         [HttpGet]
-        public async Task<IActionResult> Edit(int id)
+        public async Task<IActionResult> Edit(int id, CancellationToken ct)
         {
-            var plan = await _repo.GetPlanByIdAsync(id);
-
+            var plan = await _planService.GetPlanToUpdateAsync(id, ct);
             if (plan is null)
             {
-                TempData["ErrorMessage"] = "Plan not found";
+                TempData["ErrorMessage"] = "Plan cannot be edited (not found, inactive, or has active memberships).";
                 return RedirectToAction(nameof(Index));
             }
-
-            var result = new UpdatePlanViewModel
-            {
-                Id = plan.Id,
-                PlanName = plan.Name,
-                Price = plan.Price,
-                DurationDays = plan.DurationInDays,
-                Description = plan.Description,
-                IsActive = plan.IsActive
-            };
-
-            return View(result);
+            return View(plan);
         }
 
         [HttpPost]
         public async Task<IActionResult> Edit(int id, UpdatePlanViewModel model)
         {
-            if (!ModelState.IsValid)
-                return View(model);
+            if (!ModelState.IsValid) return View(model);
 
-            var plan = await _repo.GetPlanByIdAsync(id);
-
-            if (plan is null)
+            var result = await _planService.UpdatePlanAsync(id, model);
+            if (result.Success)
             {
-                TempData["ErrorMessage"] = "Plan not found";
+                TempData["SuccessMessage"] = "Plan updated successfully.";
                 return RedirectToAction(nameof(Index));
             }
-
-            plan.Price = model.Price;
-            plan.DurationInDays = model.DurationDays;
-            plan.Description = model.Description;
-
-            await _repo.UpdateAsync(plan);
-
-            TempData["SuccessMessage"] = "Plan updated successfully";
-
-            return RedirectToAction(nameof(Index));
+            TempData["ErrorMessage"] = result.Error;
+            return View(model);
         }
 
         [HttpPost]
-        public async Task<IActionResult> Activate(int id)
+        public async Task<IActionResult> Activate(int id, CancellationToken ct)
         {
-            var plan = await _repo.GetPlanByIdAsync(id);
-
-            if (plan is null)
-            {
-                TempData["ErrorMessage"] = "Plan not found";
-                return RedirectToAction(nameof(Index));
-            }
-
-            plan.IsActive = !plan.IsActive;
-
-            await _repo.UpdateAsync(plan);
-
-            TempData["SuccessMessage"] = plan.IsActive
-                ? "Plan activated successfully"
-                : "Plan deactivated successfully";
-
+            var result = await _planService.ToggleActivationAsync(id, ct);
+            TempData[result.Success ? "SuccessMessage" : "ErrorMessage"] =
+                result.Success ? "Plan status changed." : result.Error;
             return RedirectToAction(nameof(Index));
         }
     }

@@ -11,7 +11,7 @@ using System.Threading.Tasks;
 
 namespace GymManagementSystem.DAL.Repositories.Repo
 {
-    public class GenericRepo<TEntity> : IGenericRepo<TEntity> where TEntity : BaseEntity, new()
+    public class GenericRepo<TEntity> : IGenericRepo<TEntity> where TEntity : BaseEntity
     {
         private readonly GymDBContext _dbContext;
         private readonly DbSet<TEntity> _dbSet;
@@ -58,5 +58,16 @@ namespace GymManagementSystem.DAL.Repositories.Repo
 
         public Task<bool> AnyAsync(Expression<Func<TEntity, bool>> predicate)
         => _dbSet.AnyAsync(predicate);
+
+
+        public Task<int> CountAsync(Expression<Func<TEntity, bool>>? predicate = null, CancellationToken ct = default)
+           => predicate is null ? _dbSet.AsNoTracking().CountAsync(ct) : _dbSet.AsNoTracking().CountAsync(predicate, ct);
+
+        public async Task<IEnumerable<TEntity>> GetAllAsync(Expression<Func<TEntity, bool>>? predicate = null, bool tracking = false, CancellationToken ct = default)
+        {
+            IQueryable<TEntity> query = tracking ? _dbSet : _dbSet.AsNoTracking();
+            if (predicate is not null) query = query.Where(predicate);
+            return await query.ToListAsync(ct);
+        }
     }
 }

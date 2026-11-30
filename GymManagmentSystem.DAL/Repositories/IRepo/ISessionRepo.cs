@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 
 namespace GymManagementSystem.DAL.Repositories.IRepo
 {
-    public interface ISessionRepo
+    public interface ISessionRepo : IGenericRepo<Session>
     {
         Task<IEnumerable<Session>> GetAllSessionsWithTrainerAndCategoryAsync(Expression<Func<Session, bool>>? predicate = null);
         Task<Session?> GetSessionWithTrainerAndCategoryAsync(int SessionId);

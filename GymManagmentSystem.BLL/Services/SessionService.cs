@@ -27,23 +27,23 @@ namespace GymManagementSystem.BLL.Services
 
         public async Task<IEnumerable<SessionViewModel>?> GetAllSessionsAsync()
         {
-            var sessions = await _unitOfWork._SessionRepository.GetAllSessionsWithTrainerAndCategoryAsync();
+            var sessions = await _unitOfWork.SessionRepository.GetAllSessionsWithTrainerAndCategoryAsync();
             if (sessions?.Any() != true) return null;
             sessions = sessions.OrderByDescending(x => x.StartDate);
             var MappingSessions = _mapper.Map<IEnumerable<SessionViewModel>>(sessions);
             foreach (var session in MappingSessions)
             {
-                session.AvailableSlots = session.Capacity - (await _unitOfWork._SessionRepository.GetCountOfBookedSlotsAsync(session.Id ));
+                session.AvailableSlots = session.Capacity - (await _unitOfWork.SessionRepository.GetCountOfBookedSlotsAsync(session.Id ));
             }
             return MappingSessions;
         }
 
         public async Task<SessionViewModel?> GetSessionByIdAsync(int SessionId)
         {
-            var session = await _unitOfWork._SessionRepository.GetSessionWithTrainerAndCategoryAsync(SessionId);
+            var session = await _unitOfWork.SessionRepository.GetSessionWithTrainerAndCategoryAsync(SessionId);
             if (session == null) return null;
             var MappingSession = _mapper.Map<Session, SessionViewModel>(session);
-            MappingSession.AvailableSlots = MappingSession.Capacity - (await _unitOfWork._SessionRepository.GetCountOfBookedSlotsAsync(session.Id));
+            MappingSession.AvailableSlots = MappingSession.Capacity - (await _unitOfWork.SessionRepository.GetCountOfBookedSlotsAsync(session.Id));
             return MappingSession;
 
         }
@@ -59,7 +59,7 @@ namespace GymManagementSystem.BLL.Services
         private async Task<bool> IsSessionAvabiableForUpdatingAsync(Session session)
         {
             if (session.StartDate <= DateTime.Now) return false;
-            var Booked = await _unitOfWork._SessionRepository.GetCountOfBookedSlotsAsync(session.Id);
+            var Booked = await _unitOfWork.SessionRepository.GetCountOfBookedSlotsAsync(session.Id);
             return Booked == 0;
 
         }
@@ -102,7 +102,7 @@ namespace GymManagementSystem.BLL.Services
             if (Session.StartDate <= DateTime.Now)
                 return Result.Fail("Cannot Update Session That Has Already Started");
 
-            var BookedCount = await _unitOfWork._SessionRepository.GetCountOfBookedSlotsAsync(id);
+            var BookedCount = await _unitOfWork.SessionRepository.GetCountOfBookedSlotsAsync(id);
             if (BookedCount > 0) return Result.Fail("Can Not Update A Session That Has Bookings");
 
             if (model.EndDate <= model.StartDate)
@@ -144,7 +144,7 @@ namespace GymManagementSystem.BLL.Services
 
             if (Session.EndDate >= DateTime.Now)
                 return Result.Fail("Can Not Delete A Session That Has Not Yest Ended");
-            var BookedCount = await _unitOfWork._SessionRepository.GetCountOfBookedSlotsAsync(SessionId);
+            var BookedCount = await _unitOfWork.SessionRepository.GetCountOfBookedSlotsAsync(SessionId);
 
             if (BookedCount > 0) return Result.Fail("Can Not Delete A session That Has Booking");
 

@@ -11,36 +11,37 @@ namespace GymManagementSystem.DAL.Repositories.Repo
 {
     public class UnitOfWork : IUnitOfWork
     {
+        public IMembershipRepo MembershipRepository { get; }
+        public ISessionRepo SessionRepository { get; }
+
+        public IBookingRepo BookingRepository { get; }
+
+        private readonly Dictionary<string, object> repositories = [];
         private readonly GymDBContext _dbContext;
-        private readonly ISessionRepo _sessionRepository;
 
-        private readonly Dictionary<string, object> _repositories = new();
-
-        public UnitOfWork(GymDBContext dbContext, ISessionRepo sessionRepository)
+        public UnitOfWork(IMembershipRepo membershipRepository, ISessionRepo sessionRepository, IBookingRepo bookingRepository,  GymDBContext dbContext)
         {
+            MembershipRepository = membershipRepository;
+            SessionRepository = sessionRepository;
+            BookingRepository = bookingRepository;
             _dbContext = dbContext;
-            _sessionRepository = sessionRepository;
         }
 
-
-
-        
-        public ISessionRepo _SessionRepository => _sessionRepository;
-
-        public IGenericRepo<TEntity> GetRepository<TEntity>() where TEntity : BaseEntity, new()
+        public IGenericRepo<TEntity> GetRepository<TEntity>() where TEntity : BaseEntity
         {
             var typeName = typeof(TEntity).Name;
-
-            if (_repositories.TryGetValue(typeName, out var repo))
-                return (IGenericRepo<TEntity>)repo;
-
-            var newRepo = new GenericRepo<TEntity>(_dbContext);
-            _repositories[typeName] = newRepo;
-
-            return newRepo;
+            if (repositories.TryGetValue(typeName, out object? value))
+                return (IGenericRepo<TEntity>)value;
+            var Repo = new GenericRepo<TEntity>(_dbContext);
+            repositories[typeName] = Repo;
+            return Repo;
         }
 
-        public Task<int> SaveChangesAsync()
-            => _dbContext.SaveChangesAsync();
+
+
+
+        public Task<int> SaveChangesAsync(CancellationToken ct = default)
+              => _dbContext.SaveChangesAsync(ct);
     }
 }
+

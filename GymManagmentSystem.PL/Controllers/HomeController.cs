@@ -1,32 +1,20 @@
-using System.Diagnostics;
-using GymManagmentSystem.PL.Models;
+﻿
+using GymManagementSystem.BLL.IServices;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace GymManagmentSystem.PL.Controllers
+namespace GymManagementSystem.PL.Controllers
 {
-    public class HomeController : Controller
-    {
-        private readonly ILogger<HomeController> _logger;
+	[Authorize]
+	public class HomeController : Controller
+	{
+		private readonly IAnalyticsService _analyticsService;
 
-        public HomeController(ILogger<HomeController> logger)
-        {
-            _logger = logger;
-        }
-
-        public IActionResult Index()
-        {
-            return View();
-        }
-
-        public IActionResult Privacy()
-        {
-            return View();
-        }
-
-        [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-        public IActionResult Error()
-        {
-            return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
-        }
+		public HomeController(IAnalyticsService analyticsService)
+		{
+			_analyticsService = analyticsService;
+		}
+        public async Task<IActionResult> Index(CancellationToken ct)
+          => View(await _analyticsService.GetAnalyticsDataAsync(ct));
     }
 }

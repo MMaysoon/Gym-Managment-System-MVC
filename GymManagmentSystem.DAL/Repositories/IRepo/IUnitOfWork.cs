@@ -1,4 +1,5 @@
-﻿using GymManagmentSystem.DAL.Models;
+﻿using GymManagementSystem.DAL.Repositories.Repo;
+using GymManagmentSystem.DAL.Models;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,14 +10,12 @@ namespace GymManagementSystem.DAL.Repositories.IRepo
 {
     public interface IUnitOfWork
     {
-        
-        ISessionRepo _SessionRepository { get; }
 
-        // Generic repository factory
-        IGenericRepo<TEntity> GetRepository<TEntity>()
-            where TEntity : BaseEntity, new();
+        public IMembershipRepo MembershipRepository { get; }
+        public ISessionRepo SessionRepository { get; }
 
-        // Save changes
-        Task<int> SaveChangesAsync();
+        public IBookingRepo BookingRepository { get; }
+        IGenericRepo<TEntity> GetRepository<TEntity>() where TEntity : BaseEntity;
+        Task<int> SaveChangesAsync(CancellationToken ct = default);
     }
 }
