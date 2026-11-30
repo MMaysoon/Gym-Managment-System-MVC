@@ -21,7 +21,7 @@ namespace GymManagementSystem.DAL.Repositories.Repo
 
         public async Task<int> AddAsync(Plan plan)
         {
-            _context.Plans.AddAsync(plan);
+            await _context.Plans.AddAsync(plan);
             return   await _context.SaveChangesAsync();
         }
 

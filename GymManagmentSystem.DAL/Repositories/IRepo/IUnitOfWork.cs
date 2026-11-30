@@ -11,11 +11,10 @@ namespace GymManagementSystem.DAL.Repositories.IRepo
     public interface IUnitOfWork
     {
 
-        public IMembershipRepo MembershipRepository { get; }
+        public IMemberShipRepo MembershipRepository { get; }
         public ISessionRepo SessionRepository { get; }
 
         public IBookingRepo BookingRepository { get; }
         IGenericRepo<TEntity> GetRepository<TEntity>() where TEntity : BaseEntity;
-        Task<int> SaveChangesAsync(CancellationToken ct = default);
     }
 }

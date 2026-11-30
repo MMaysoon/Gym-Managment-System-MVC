@@ -11,7 +11,7 @@ namespace GymManagementSystem.DAL.Repositories.Repo
 {
     public class UnitOfWork : IUnitOfWork
     {
-        public IMembershipRepo MembershipRepository { get; }
+        public IMemberShipRepo MembershipRepository { get; }
         public ISessionRepo SessionRepository { get; }
 
         public IBookingRepo BookingRepository { get; }
@@ -19,7 +19,7 @@ namespace GymManagementSystem.DAL.Repositories.Repo
         private readonly Dictionary<string, object> repositories = [];
         private readonly GymDBContext _dbContext;
 
-        public UnitOfWork(IMembershipRepo membershipRepository, ISessionRepo sessionRepository, IBookingRepo bookingRepository,  GymDBContext dbContext)
+        public UnitOfWork(IMemberShipRepo membershipRepository, ISessionRepo sessionRepository, IBookingRepo bookingRepository,  GymDBContext dbContext)
         {
             MembershipRepository = membershipRepository;
             SessionRepository = sessionRepository;
@@ -38,10 +38,6 @@ namespace GymManagementSystem.DAL.Repositories.Repo
         }
 
 
-
-
-        public Task<int> SaveChangesAsync(CancellationToken ct = default)
-              => _dbContext.SaveChangesAsync(ct);
     }
 }
 

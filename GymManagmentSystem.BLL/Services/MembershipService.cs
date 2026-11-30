@@ -31,8 +31,7 @@ namespace GymManagementBLL.Services.Classes
                 EndDate = (model.StartDate ?? DateTime.Now).AddDays(plan.DurationInDays),
             };
 
-            unitOfWork.MembershipRepository.AddAsync(entity);
-            var result = await unitOfWork.SaveChangesAsync(ct);
+            var result = await unitOfWork.MembershipRepository.AddAsync(entity);
             return result > 0 ? Result.OK() : Result.Fail("Failed To Create New Membership");
         }
 
@@ -43,8 +42,7 @@ namespace GymManagementBLL.Services.Classes
 
             if (active is null) return Result.NotFound("No active membership for this member.");
 
-            unitOfWork.MembershipRepository.DeleteAsync(active);
-            var result = await unitOfWork.SaveChangesAsync(ct);
+            var result = await unitOfWork.MembershipRepository.DeleteAsync(active);
             return result > 0 ? Result.OK() : Result.Fail("Failed To Delete Membership");
         }
 

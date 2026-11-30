@@ -19,11 +19,11 @@ namespace GymManagementSystem.BLL.ViewModels.PlanViewModels
         public decimal Price { get; set; }
 
         [Required]
-        [Range(1, 3650)]
+        [Range(1, 365)]
         public int DurationDays { get; set; }
 
         [Required]
-        [MaxLength(500)]
+        [MaxLength(200)]
         public string Description { get; set; } = null!;
 
         public bool IsActive { get; set; }

@@ -88,8 +88,7 @@ namespace GymManagementSystem.BLL.Services
                 return Result.Validation("Trainer Speciality Does Not Match Session Category");
 
             var session = _mapper.Map<Session>(model);
-            await _unitOfWork.GetRepository<Session>().AddAsync(session);
-            var AffectedRows = await _unitOfWork.SaveChangesAsync();
+            var AffectedRows = await _unitOfWork.GetRepository<Session>().AddAsync(session);
 
             return AffectedRows > 0 ? Result.OK() : Result.Fail("Failed To Create Session");
         }
@@ -127,9 +126,7 @@ namespace GymManagementSystem.BLL.Services
 
             _mapper.Map(model, Session);
             Session.UpdatedAt = DateTime.Now;
-            await sessionRepo.UpdateAsync(Session);
-
-            var AffectedRows = await _unitOfWork.SaveChangesAsync();
+            var AffectedRows = await sessionRepo.UpdateAsync(Session);
 
             return AffectedRows > 0 ? Result.OK() : Result.Fail("Failed To Create Session");
 
@@ -148,9 +145,7 @@ namespace GymManagementSystem.BLL.Services
 
             if (BookedCount > 0) return Result.Fail("Can Not Delete A session That Has Booking");
 
-            await sessionRepo.DeleteAsync(Session);
-
-            var AffectedRows = await _unitOfWork.SaveChangesAsync();
+            var AffectedRows = await sessionRepo.DeleteAsync(Session);
 
             return AffectedRows > 0 ? Result.OK() : Result.Fail("Failed To Create Session");
 

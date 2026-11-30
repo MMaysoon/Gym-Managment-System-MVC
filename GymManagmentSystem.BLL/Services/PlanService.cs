@@ -49,8 +49,7 @@ namespace GymManagementBLL.Services.Classes
 
             plan.IsActive = !plan.IsActive;
 			plan.UpdatedAt = DateTime.Now;
-            repo.UpdateAsync(plan);
-           var result =  await _unitOfWork.SaveChangesAsync();
+            var result = await repo.UpdateAsync(plan);
             return result>0 ? Result.OK(): Result.Fail("Failed to Toggle Plan Status");
         }
         public async Task<Result> UpdatePlanAsync(int id, UpdatePlanViewModel model, CancellationToken ct = default)
@@ -63,9 +62,8 @@ namespace GymManagementBLL.Services.Classes
 
             _mapper.Map(model, plan);
             plan.UpdatedAt = DateTime.Now;
-            repo.UpdateAsync(plan);
-            await _unitOfWork.SaveChangesAsync();
-            return Result.OK();
+            var result = await repo.UpdateAsync(plan);
+            return result > 0 ? Result.OK() : Result.Fail("Failed to Update Plan");
         }
 
         #region Helper Methods

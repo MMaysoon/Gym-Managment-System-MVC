@@ -39,9 +39,7 @@ namespace GymManagementBLL.Services.Classes
                 return Result.Fail("A trainer with this phone number already exists.");
 
             var entity = _mapper.Map<Trainer>(model);
-            repo.AddAsync(entity);
-
-            var result = await _unitOfWork.SaveChangesAsync(ct);
+            var result = await repo.AddAsync(entity);
             return result > 0 ? Result.OK() : Result.Fail("Failed To Create Trainer");
         }
 
@@ -61,9 +59,8 @@ namespace GymManagementBLL.Services.Classes
             if (hasFutureSessions)
                 return Result.Fail("Cannot delete a trainer with upcoming sessions.");
 
-            repo.DeleteAsync(trainer);
-            await _unitOfWork.SaveChangesAsync(ct);
-            return Result.OK();
+            var result = await repo.DeleteAsync(trainer);
+            return result > 0 ? Result.OK() : Result.Fail("Failed To Delete Trainer");
         }
   
         public async Task<Result> UpdateTrainerDetailsAsync(int trainerId, TrainerToUpdateViewModel model, CancellationToken ct = default)
@@ -80,9 +77,7 @@ namespace GymManagementBLL.Services.Classes
 
             _mapper.Map(model, trainer);
 			trainer.UpdatedAt = DateTime.Now;
-            repo.UpdateAsync(trainer);
-
-            var result = await _unitOfWork.SaveChangesAsync(ct);
+            var result = await repo.UpdateAsync(trainer);
             return result > 0 ? Result.OK() :  Result.Fail("Failed To Update Trainer");
         }
 

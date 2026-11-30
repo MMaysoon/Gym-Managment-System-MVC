@@ -13,7 +13,7 @@ namespace GymManagmentSystem.DAL.Models
         [Required, MaxLength(50)]
         public string Name { get; set; } = null!;
 
-        [Required, MaxLength(100)]
+        [Required, MaxLength(200)]
         public string Description { get; set; } = null!;
 
         [Range(1,365)]

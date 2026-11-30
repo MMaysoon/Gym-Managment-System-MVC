@@ -1,4 +1,5 @@
-﻿using GymManagementSystem.DAL.Models;
+﻿using GymManagementSystem.DAL.DataSeed;
+using GymManagementSystem.DAL.Models;
 using GymManagmentSystem.DAL.DBContext;
 using GymManagmentSystem.PL;
 using Microsoft.AspNetCore.Identity;
@@ -15,9 +16,6 @@ namespace GymManagementSystem.PL
             var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
             var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
             var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
-            var config = scope.ServiceProvider.GetRequiredService<IConfiguration>();
-
-
             var pending = await dbContext.Database.GetPendingMigrationsAsync();
             if (pending.Any())
             {
@@ -25,7 +23,7 @@ namespace GymManagementSystem.PL
                 await dbContext.Database.MigrateAsync();
             }
 
-            var seedPath = Path.Combine(app.Environment.ContentRootPath, "wwwroot", "Files");
+            var seedPath = Path.Combine(app.Environment.ContentRootPath, "wwwroot");
             await GymDataSeeding.SeedAsync(dbContext, seedPath, logger);
             await IdentityDataSeeding.SeedAsync(roleManager, userManager, logger);
         }

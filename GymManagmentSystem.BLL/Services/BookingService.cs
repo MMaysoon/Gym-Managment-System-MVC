@@ -31,8 +31,7 @@ namespace GymManagementBLL.Services.Classes
             var booking = await _unitOfWork.BookingRepository.FirstOrDefaultAsync(b => b.SessionId == sessionId && b.MemberId == memberId);
             if (booking is null) return Result.NotFound("Booking not found.");
 
-            _unitOfWork.BookingRepository.DeleteAsync(booking);
-            var result = await _unitOfWork.SaveChangesAsync(ct);
+            var result = await _unitOfWork.BookingRepository.DeleteAsync(booking);
             return result > 0 ? Result.OK() : Result.Fail("Booking Cancel Failed");
         }
         public async Task<Result> MarkAttendedAsync(int memberId, int sessionId, CancellationToken ct = default)
@@ -42,9 +41,7 @@ namespace GymManagementBLL.Services.Classes
 
             booking.IsAttended = true;
             booking.UpdatedAt = DateTime.Now;
-            _unitOfWork.BookingRepository.UpdateAsync(booking);
-
-            var result = await _unitOfWork.SaveChangesAsync(ct);
+            var result = await _unitOfWork.BookingRepository.UpdateAsync(booking);
             return result > 0 ? Result.OK() : Result.Fail("Failed to Mark As Attended");
         }
         public async Task<Result> CreateNewBookingAsync(CreateBookingViewModel model, CancellationToken ct = default)
@@ -70,7 +67,7 @@ namespace GymManagementBLL.Services.Classes
             if (booked >= session.Capacity)
                 return Result.Fail("Session is full.");
 
-           await  _unitOfWork.BookingRepository.AddAsync(new Booking
+            var result = await _unitOfWork.BookingRepository.AddAsync(new Booking
             {
                 MemberId = model.MemberId,
                 SessionId = model.SessionId,
@@ -78,7 +75,6 @@ namespace GymManagementBLL.Services.Classes
                 CreatedAt = DateTime.Now,
             });
 
-            var result = await _unitOfWork.SaveChangesAsync(ct);
             return result > 0 ? Result.OK() : Result.Fail("Failed To Book Session");
         }
         public async Task<IEnumerable<SessionViewModel>> GetAllSessionsAsync(CancellationToken ct = default)

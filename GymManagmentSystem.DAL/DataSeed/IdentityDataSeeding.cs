@@ -1,76 +1,48 @@
 ﻿using GymManagementSystem.DAL.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Logging;
-using System;
-using System.Collections.Generic;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace GymManagementSystem.DAL.DataSeed
 {
     public static class IdentityDataSeeding
     {
-        public static async Task SeedAsync(RoleManager<IdentityRole> roleManager, UserManager<ApplicationUser> userManager, ILogger logger, CancellationToken ct = default)
+        private const string SeedPassword = "P@ssw0rd";
+
+        public static async Task SeedAsync(
+            RoleManager<IdentityRole> roleManager,
+            UserManager<ApplicationUser> userManager,
+            ILogger logger,
+            CancellationToken ct = default)
         {
             try
             {
-                bool HasUsers = userManager.Users.Any();
-                bool HasRoles = roleManager.Roles.Any();
-
-                if (HasUsers && HasRoles) return;
-                if (!HasRoles)
+                foreach (var roleName in new[] { "SuperAdmin", "Admin" })
                 {
-                    var Roles = new List<IdentityRole>()
+                    if (!await roleManager.RoleExistsAsync(roleName))
                     {
-                        new IdentityRole(){Name = "SuperAdmin"},
-                        new IdentityRole(){Name = "Admin"}
-                    };
-
-                    foreach (var roleName in Roles.Select(R => R.Name))
-                    {
-                        if (!await roleManager.RoleExistsAsync(roleName!))
-                        {
-                            var roleResult = await roleManager.CreateAsync(new IdentityRole(roleName!));
-                            if (!roleResult.Succeeded)
-                                logger.LogError("Failed to create role {Role}: {Errors}", roleName,
-                                    string.Join("; ", roleResult.Errors.Select(e => e.Description)));
-                        }
+                        var result = await roleManager.CreateAsync(new IdentityRole(roleName));
+                        EnsureSucceeded(result, $"create role {roleName}", logger);
                     }
                 }
-                if (!HasUsers)
-                {
-                    var MainAdmin = new ApplicationUser()
-                    {
-                        FirstName = "Aliaa",
-                        LastName = "Tarek",
-                        UserName = "AliaaTarek",
-                        Email = "Aliaatarek@gmail.com",
-                        PhoneNumber = "01123652635"
-                    };
 
-                    await userManager.CreateAsync(MainAdmin, "P@ssw0rd");
-                    await userManager.AddToRoleAsync(MainAdmin, "SuperAdmin");
+                var superAdmin = await EnsureUserAsync(
+                    userManager,
+                    "maysoonahmed@gmail.com",
+                    "maysoonahmed",
+                    "Maysoon",
+                    "Ahmed",
+                    logger);
+                await EnsureRoleAsync(userManager, superAdmin, "SuperAdmin", "Admin", logger);
 
-                    var Admin01 = new ApplicationUser()
-                    {
-                        FirstName = "Omar",
-                        LastName = "Mohamed",
-                        UserName = "OmarMohamed",
-                        Email = "OmarMohamed@gmail.com",
-                        PhoneNumber = "01232589652"
-                    };
-
-                    var createResult = await userManager.CreateAsync(Admin01, "P@ssw0rd");
-                    if (!createResult.Succeeded)
-                    {
-                        logger.LogError("Failed to create seed SuperAdmin: {Errors}", string.Join("; ", createResult.Errors.Select(e => e.Description)));
-                        return;
-                    }
-                    logger.LogInformation($"Seeded SuperAdmin {Admin01.Email}");
-
-                }
-                return;
+                var admin = await EnsureUserAsync(
+                    userManager,
+                    "marwaibrahim@gmail.com",
+                    "marwaibrahim",
+                    "Marwa",
+                    "Ibrahim",
+                    logger);
+                await EnsureRoleAsync(userManager, admin, "Admin", "SuperAdmin", logger);
             }
             catch (Exception ex)
             {
@@ -79,5 +51,53 @@ namespace GymManagementSystem.DAL.DataSeed
             }
         }
 
+        private static async Task<ApplicationUser> EnsureUserAsync(
+            UserManager<ApplicationUser> userManager,
+            string email,
+            string userName,
+            string firstName,
+            string lastName,
+            ILogger logger)
+        {
+            var user = await userManager.FindByEmailAsync(email);
+            if (user is not null)
+                return user;
+
+            user = new ApplicationUser
+            {
+                FirstName = firstName,
+                LastName = lastName,
+                UserName = userName,
+                Email = email
+            };
+
+            EnsureSucceeded(await userManager.CreateAsync(user, SeedPassword), $"create seed user {email}", logger);
+            logger.LogInformation("Seeded account {Email}.", email);
+            return user;
+        }
+
+        private static async Task EnsureRoleAsync(
+            UserManager<ApplicationUser> userManager,
+            ApplicationUser user,
+            string roleToKeep,
+            string roleToRemove,
+            ILogger logger)
+        {
+            if (await userManager.IsInRoleAsync(user, roleToRemove))
+                EnsureSucceeded(await userManager.RemoveFromRoleAsync(user, roleToRemove), $"remove {roleToRemove} role", logger);
+
+            if (!await userManager.IsInRoleAsync(user, roleToKeep))
+                EnsureSucceeded(await userManager.AddToRoleAsync(user, roleToKeep), $"assign {roleToKeep} role", logger);
+        }
+
+        private static void EnsureSucceeded(IdentityResult result, string operation, ILogger logger)
+        {
+            if (result.Succeeded)
+                return;
+
+            var errors = string.Join("; ", result.Errors.Select(error => error.Description));
+            logger.LogError("Failed to {Operation}: {Errors}", operation, errors);
+            throw new InvalidOperationException($"Failed to {operation}: {errors}");
+        }
     }
 }

@@ -8,7 +8,7 @@ namespace GymManagmentSystem.DAL.Models
 {
     public class Category : BaseEntity
     {
-        public string CategoryName { get; set; }
+        public string CategoryName { get; set; } = string.Empty;
 
         public ICollection<Session> Sessions { get; set; } = null!;
     }
