@@ -16,11 +16,10 @@ namespace GymManagementSystem.DAL.Repositories.Repo
 
         private readonly Dictionary<string, object> _repositories = new();
 
-        public UnitOfWork(GymDBContext dbContext, ISessionRepo sessionRepository, Dictionary<string, object> repositories)
+        public UnitOfWork(GymDBContext dbContext, ISessionRepo sessionRepository)
         {
             _dbContext = dbContext;
             _sessionRepository = sessionRepository;
-            _repositories = repositories;
         }
 
 

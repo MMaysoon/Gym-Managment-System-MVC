@@ -345,6 +345,9 @@ namespace GymManagementSystem.DAL.Migrations
                 {
                     b.HasBaseType("GymManagmentSystem.DAL.Models.GymUser");
 
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Photo")
                         .HasColumnType("nvarchar(max)");
 
