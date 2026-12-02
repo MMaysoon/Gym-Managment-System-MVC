@@ -41,7 +41,7 @@ namespace GymManagementSystem.PL.Controllers
                 TempData["SuccessMessage"] = "Session created successfully.";
                 return RedirectToAction(nameof(Index));
             }
-            TempData["ErrorMessage"] = result.Error;
+            ModelState.AddModelError(string.Empty, result.Error ?? "Failed to create session.");
             await PopulateDropdownsAsync(ct);
             return View(model);
         }

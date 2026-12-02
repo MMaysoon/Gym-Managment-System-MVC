@@ -1,4 +1,5 @@
 ﻿using GymManagementSystem.BLL.ViewModels.MemberViewModels;
+using GymManagementSystem.BLL.Common;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -11,7 +12,7 @@ namespace GymManagementSystem.BLL.IServices
     {
         Task<IEnumerable<MemberViewModel>> GetALLMembersAsync();
         Task<MemberViewModel?> GetMemberDetailsAsync(int memberId);
-        Task<bool> CreateMemberAsync(CreateMemberViewModel model);
+        Task<Result> CreateMemberAsync(CreateMemberViewModel model, CancellationToken ct = default);
         Task<MemberToUpdateViewModel?> GetMemberToUpdateAsync(int memberid);
         Task<bool> UpdateMemberDetailsAsync(int id, MemberToUpdateViewModel model);
         Task<HealthRecordViewModel?> GetmemberHealthRecordAsync(int memberId);

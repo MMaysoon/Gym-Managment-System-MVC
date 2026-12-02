@@ -51,7 +51,7 @@ namespace GymManagementBLL.Services.AttachmentService
                 return null;
             }
 
-            var extension = Path.GetExtension(fileName);
+            var extension = Path.GetExtension(fileName).ToLowerInvariant();
             if (string.IsNullOrEmpty(extension) || !_allowedExtensions.Contains(extension))
             {
                 _logger.LogWarning("Rejected upload: extension {Ext} not allowed.", extension);

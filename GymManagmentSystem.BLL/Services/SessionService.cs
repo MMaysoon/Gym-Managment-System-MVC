@@ -83,8 +83,7 @@ namespace GymManagementSystem.BLL.Services
             var Category = await CategoryRepo.GetByIdAsync(model.CategoryId);
             if (Category is null)
                 return Result.NotFound("Category Not Found");
-            var IsValidSpecialty = Enum.TryParse<Specialist>(Category.CategoryName, true, out var CategorySpecialty);
-            if (!IsValidSpecialty || Trainer.speciality != CategorySpecialty)
+            if (!TrainerMatchesCategory(Trainer, Category.CategoryName))
                 return Result.Validation("Trainer Speciality Does Not Match Session Category");
 
             var session = _mapper.Map<Session>(model);
@@ -120,8 +119,7 @@ namespace GymManagementSystem.BLL.Services
             var Category = await CategoryRepo.GetByIdAsync(Session.CategoryId);
             if (Category is null)
                 return Result.NotFound("Category Not Found");
-            var IsValidSpecialty = Enum.TryParse<Specialist>(Category.CategoryName, true, out var CategorySpecialty);
-            if (!IsValidSpecialty || Trainer.speciality != CategorySpecialty)
+            if (!TrainerMatchesCategory(Trainer, Category.CategoryName))
                 return Result.Validation("Trainer Speciality Does Not Match Session Category");
 
             _mapper.Map(model, Session);
@@ -153,18 +151,28 @@ namespace GymManagementSystem.BLL.Services
 
         public async Task<IEnumerable<CategorySelectViewModel>> GetCategoriesForDropDownAsync()
         {
-            return  Enum.GetValues(typeof(Specialist))
-                .Cast<Specialist>()
-                .Select(e => new CategorySelectViewModel
+            var categories = await _unitOfWork.GetRepository<Category>().GetAllAsync();
+            return categories
+                .OrderBy(category => category.CategoryName)
+                .Select(category => new CategorySelectViewModel
                 {
-                    Id = (int)e,
-                    CategoryName = e.ToString()
+                    Id = category.Id,
+                    CategoryName = category.CategoryName
                 })
                 .ToList();
         }
 
+        private static bool TrainerMatchesCategory(Trainer trainer, string categoryName)
+        {
+            var normalizedName = categoryName.Trim();
+            if (Enum.TryParse<Specialist>(normalizedName, true, out var categorySpecialty))
+                return trainer.speciality == categorySpecialty;
 
-
+            return normalizedName.Equals("Cardio", StringComparison.OrdinalIgnoreCase)
+                    || normalizedName.Equals("Strength", StringComparison.OrdinalIgnoreCase)
+                ? trainer.speciality == Specialist.GeneralFitness
+                : false;
+        }
 
         public async Task<IEnumerable<TrainerSelectViewModel>> GetTrainersForDropDownAsync()
         {

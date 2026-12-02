@@ -1,4 +1,5 @@
-﻿using GymManagementSystem.BLL.IServices;
+﻿using GymManagementSystem.BLL.Common;
+using GymManagementSystem.BLL.IServices;
 using GymManagementSystem.BLL.ViewModels.MemberViewModels;
 using GymManagementSystem.DAL.Repositories.IRepo;
 using GymManagmentSystem.DAL.Models;
@@ -17,29 +18,37 @@ namespace GymManagementSystem.BLL.Services
         private readonly IGenericRepo<Plan> _planRepository;
         private readonly IGenericRepo<HealthRecord> _healthRecordRepository;
         private readonly IGenericRepo<Booking> _bookingRepository;
+        private readonly IAttachmentService _attachmentService;
 
         public MemberService(IGenericRepo<Member> MemberRepository, IGenericRepo<MemberShip> membershipRepository,
             IGenericRepo<Plan> planRepository, IGenericRepo<HealthRecord> HealthRecordRepository,
-            IGenericRepo<Booking> bookingRepository)
+            IGenericRepo<Booking> bookingRepository, IAttachmentService attachmentService)
         {
             _memberRepository = MemberRepository;
             _membershipRepository = membershipRepository;
             _planRepository = planRepository;
             _healthRecordRepository = HealthRecordRepository;
             _bookingRepository = bookingRepository;
+            _attachmentService = attachmentService;
         }
 
-        public async Task<bool> CreateMemberAsync(CreateMemberViewModel model)
+        public async Task<Result> CreateMemberAsync(CreateMemberViewModel model, CancellationToken ct = default)
         {
-           
             var emailExist = await _memberRepository.AnyAsync(x => x.Email == model.Email);
-            
             var phoneExist = await _memberRepository.AnyAsync(x => x.Phone == model.Phone);
-            if (emailExist || phoneExist)
-            {
-                return false;
-            }
-           
+            if (emailExist) return Result.Validation("A member with this email already exists.");
+            if (phoneExist) return Result.Validation("A member with this phone number already exists.");
+
+            if (model.PhotoFile is null || model.PhotoFile.Length == 0)
+                return Result.Validation("A profile photo is required.");
+
+            string? photo;
+            await using (var stream = model.PhotoFile.OpenReadStream())
+                photo = await _attachmentService.UploadAsync(stream, model.PhotoFile.FileName, "MembersPictures", ct);
+
+            if (photo is null)
+                return Result.Validation("Photo upload failed. Use a JPG or PNG image up to 5 MB.");
+
             var member = new Member()
             {
                 Name = model.Name,
@@ -47,6 +56,7 @@ namespace GymManagementSystem.BLL.Services
                 Phone = model.Phone,
                 DateOfBirth = model.DateOfBirth,
                 Gender = model.Gender,
+                Photo = photo,
                 Address = new Address
                 {
                     BuildingNumber = model.BuildingNumber,
@@ -61,10 +71,20 @@ namespace GymManagementSystem.BLL.Services
 
 
                 }
-
             };
-            var result = await _memberRepository.AddAsync(member);
-            return result > 0;
+            try
+            {
+                var result = await _memberRepository.AddAsync(member);
+                if (result > 0) return Result.OK();
+
+                _attachmentService.Delete(photo, "MembersPictures");
+                return Result.Fail("Failed to create member.");
+            }
+            catch
+            {
+                _attachmentService.Delete(photo, "MembersPictures");
+                throw;
+            }
         }
 
 
@@ -104,6 +124,7 @@ namespace GymManagementSystem.BLL.Services
                 Name = Member.Name,
                 Email = Member.Email,
                 Phone = Member.Phone,
+                Photo = Member.Photo,
                 DateOfBirth = Member.DateOfBirth.ToShortDateString(),
                 Gender = Member.Gender.ToString(),
                 Address = $"{Member.Address.BuildingNumber}-{Member.Address.street}-{Member.Address.City}",

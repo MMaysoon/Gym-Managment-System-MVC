@@ -32,13 +32,15 @@ namespace GymManagementSystem.PL.Controllers
         {
             if (!ModelState.IsValid) return View(nameof(Create), model);
 
-            var result = await _memberService.CreateMemberAsync(model);
-            if (result)
+            var result = await _memberService.CreateMemberAsync(model, ct);
+            if (result.Success)
+            {
                 TempData["SuccessMessage"] = "Member created successfully.";
-            else
-                TempData["ErrorMessage"] = "Failed to create member."; 
+                return RedirectToAction(nameof(Index));
+            }
 
-            return RedirectToAction(nameof(Index));
+            ModelState.AddModelError(string.Empty, result.Error ?? "Failed to create member.");
+            return View(nameof(Create), model);
         }
         #endregion
 

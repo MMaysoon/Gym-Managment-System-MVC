@@ -9,7 +9,7 @@ namespace GymManagmentSystem.DAL.Models.Enums
     public enum Specialist
     {
         GeneralFitness=1,
-        Ypga=2,
+        Yoga=2,
         Boxing=3,
         CrossFit=4
     }

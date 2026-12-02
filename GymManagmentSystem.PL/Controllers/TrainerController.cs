@@ -33,7 +33,7 @@ namespace GymManagementSystem.PL.Controllers
                 TempData["SuccessMessage"] = "Trainer created successfully.";
                 return RedirectToAction(nameof(Index));
             }
-            TempData["ErrorMessage"] = result.Error;
+            ModelState.AddModelError(string.Empty, result.Error ?? "Failed to create trainer.");
             return View(model);
         }
 
