@@ -1,0 +1,7 @@
+﻿@{
+    var modelErrors = ViewData.ModelState[string.Empty]?.Errors;
+}
+@if (modelErrors is { Count: > 0 })
+{
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+}
